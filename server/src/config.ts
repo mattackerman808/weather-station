@@ -21,6 +21,8 @@ export const config = {
   mock: !!env.WEATHER_MOCK || !env.MQTT_URL,
   /** WEATHER_MOCK=windy: a blustery one, to see the dial at work. */
   mockWindy: env.WEATHER_MOCK === 'windy',
+  /** WEATHER_MOCK=storm: a front came through a few hours ago and it's raining. */
+  mockStorm: env.WEATHER_MOCK === 'storm',
   dataDir: env.WEATHER_DATA_DIR ?? join(process.cwd(), 'data'),
   siteName: env.WEATHER_SITE_NAME ?? 'Home',
   /** For sunrise and sunset. Never sent out: the wire carries the two times. */

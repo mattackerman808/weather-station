@@ -14,6 +14,7 @@ Live weather from the Davis Vantage Vue on the roof, and its history. No cloud i
     npm install
     npm run build
     WEATHER_MOCK=1 npm start          # invented weather, http://127.0.0.1:4200
+    WEATHER_MOCK=storm npm start      # wind and rain now; or windy
 
 For the real thing, copy `.env.example` to `.env`, start a broker (`npm run broker` is one for this machine only; `brew install mosquitto`), then run `wxradio -d <dongle serial>` pointed at it. `npm run dev` gives live reload on :5175.
 

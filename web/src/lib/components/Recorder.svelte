@@ -72,7 +72,7 @@
       { id: 'rain', name: 'Rain', h: 76, s: scale(nums('rain'), 0.05, 2, true), label: (v) => (v ? String(v) : '0'), all: total ? `${inches(total)} in` : 'None', one: (x) => (x.rain ? `${inches(x.rain)} in` : 'None') },
       { id: 'hum', name: 'Humidity', h: 76, s: { min: 0, max: 100, ticks: [0, 50, 100] }, label: (v) => `${v}%`, all: h.length ? `${Math.round(Math.min(...h))}% to ${Math.round(Math.max(...h))}%` : '', one: (x) => (x.hum === null ? 'No reading' : `${Math.round(x.hum)}%`) },
     ];
-    if (p.length) out.push({ id: 'press', name: 'Pressure', h: 76, s: scale(p, 0.2, 2), label: (v) => v.toFixed(1), all: `${Math.min(...p).toFixed(2)} to ${Math.max(...p).toFixed(2)} in`, one: (x) => (x.press === null ? 'No reading' : `${x.press.toFixed(2)} in`) });
+    if (p.length) out.push({ id: 'press', name: 'Pressure', h: 76, s: scale(p, 0.2, 2), label: (v) => v.toFixed(2), all: `${Math.min(...p).toFixed(2)} to ${Math.max(...p).toFixed(2)} in`, one: (x) => (x.press === null ? 'No reading' : `${x.press.toFixed(2)} in`) });
     return out;
   });
   const placed = $derived.by(() => {
