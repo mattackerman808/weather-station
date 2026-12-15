@@ -5,6 +5,7 @@ import { startDavis } from './davis.js';
 import { openDb } from './db.js';
 import { startMqtt } from './ingest.js';
 import { backfill, startMock } from './mock.js';
+import { startNtp } from './ntp.js';
 import { createServer } from './server.js';
 import { Station } from './station.js';
 
@@ -17,6 +18,7 @@ const station = new Station(db, config.mock ? 'mock' : 'station', String(Date.no
 station.tick();
 if (config.mock) stops.push(startMock(station));
 else stops.push(startMqtt(station), startDavis(station));
+stops.push(startNtp());
 const ticker = setInterval(() => station.tick(), 5_000);
 
 const app = await createServer(db, station);

@@ -8,6 +8,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { config } from './config.js';
 import { SPANS, history } from './history.js';
 import type { Station } from './station.js';
+import { ntpTime } from './ntp.js';
 import { outside } from './outside.js';
 import type { History, Live, Span, WsMessage } from './types.js';
 
@@ -25,6 +26,10 @@ export async function createServer(db: DatabaseSync, station: Station, { isPubli
 
   app.get('/api/health', async () => ({ ok: true, online: station.live().online }));
   app.get('/api/live', async () => view(station.live()));
+  app.get('/api/time', async (_req, reply) => {
+    const time = ntpTime();
+    return time ? reply.header('cache-control', 'no-store').send(time) : reply.code(503).send({ error: 'no clock' });
+  });
   app.get<{ Querystring: { span?: string } }>('/api/history', async (req, reply) => {
     const span = (req.query.span ?? 'day') as Span;
     if (!Object.hasOwn(SPANS, span)) return reply.code(400).send({ error: `span must be one of ${Object.keys(SPANS).join(', ')}` });
