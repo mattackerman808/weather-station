@@ -1,0 +1,103 @@
+/* Weather: tokens and base.
+ *
+ * The look is a weather station's recording chart: pale green ruled paper by
+ * day, bottle green at night (the theme follows the sun at the house), and one
+ * ink per subject. Violet is wind, red is temperature, blue is water in any
+ * form (rain, humidity, dew point). Neighbouring strips were checked with the
+ * dataviz palette validator on both grounds; violet and blue are never drawn
+ * on the same axes. Text wears ink, never a pen color. */
+
+@import '@fontsource-variable/encode-sans/standard.css';
+
+:root {
+  --font: 'Encode Sans Variable', 'Encode Sans', system-ui, sans-serif;
+  --pad: 20px;
+}
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --paper: #e4ece2;
+  --sheet: #eff5ec;
+  --rule: #b3cab7;
+  --rule-2: #d3e1d3;
+  --ink: #182a24;
+  --ink-2: #41534b;
+  --ink-3: #566860;
+  --wind: #74309a;
+  --temp: #b5381f;
+  --water: #1f6fb8;
+  --alert: #8f2a14;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #182722;
+  --sheet: #1d2f29;
+  --rule: #3d5a4c;
+  --rule-2: #294037;
+  --ink: #e4eee4;
+  --ink-2: #b1c2b6;
+  --ink-3: #91a598;
+  --wind: #b184ea;
+  --temp: #e0684c;
+  --water: #4a97dc;
+  --alert: #f0937c;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+/* Figures are set narrow, the way an instrument's dial is lettered. */
+.fig {
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 1000px) {
+  :root {
+    --pad: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

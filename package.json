@@ -1,0 +1,17 @@
+{
+  "name": "weather",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Live weather from the station on the roof, and its history.",
+  "type": "module",
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,magenta -k \"npm run dev -w @weather/server\" \"npm run dev -w @weather/web\"",
+    "broker": "mosquitto -c dev/mosquitto.conf",
+    "build": "npm run build -w @weather/web && npm run build -w @weather/server",
+    "start": "node server/dist/index.js",
+    "test": "npm test -w @weather/server",
+    "typecheck": "npm run typecheck -w @weather/server && npm run typecheck -w @weather/web"
+  },
+  "devDependencies": { "concurrently": "^9.1.0" }
+}
