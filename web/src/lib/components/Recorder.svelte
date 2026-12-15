@@ -13,6 +13,7 @@
     { id: 'week', label: 'Week', title: 'The last 7 days' },
     { id: 'month', label: 'Month', title: 'The last 30 days' },
     { id: 'year', label: 'Year', title: 'The last 12 months' },
+    { id: 'all', label: 'All', title: 'The whole record' },
   ];
   let span = $state<Span>('day');
   let data = $state.raw<History | null>(null);
@@ -50,15 +51,26 @@
   const X = (t: number) => GUT + ((t - data!.from) / (data!.to - data!.from)) * (w - GUT - 10);
   const mid = (p: HistoryPoint) => X(p.t + data!.step / 2);
   const nums = (...ks: Array<keyof HistoryPoint>) => pts.flatMap((p) => ks.map((k) => p[k])).filter((v): v is number => v !== null);
-  const year = $derived(data?.span === 'year');
+  /** A point is a day or a week, so temperature is drawn as its range. */
+  const coarse = $derived(data?.span === 'year' || data?.span === 'all');
+  const title = $derived(
+    span === 'all' && data?.span === 'all' && pts.length
+      ? `Since ${new Date(data.from + data.step - 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
+      : SPANS.find((s) => s.id === span)!.title,
+  );
 
   type Strip = { id: string; name: string; h: number; s: Scale; label: (v: number) => string; all: string; one: (p: HistoryPoint) => string };
   const max = (k: keyof HistoryPoint) => pts.reduce<HistoryPoint | null>((a, p) => (p[k] !== null && (!a || p[k]! > a[k]!) ? p : a), null);
   const when = (t: number) => {
     const d = new Date(t);
     if (data!.span === 'hour' || data!.span === 'day') return clock(t);
-    const day = d.toLocaleDateString('en-US', year ? { month: 'short', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' });
-    return year ? day : `${day}, ${clock(t)}`;
+    if (data!.span === 'all') {
+      const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 6);
+      const month = (x: Date) => x.toLocaleDateString('en-US', { month: 'short' });
+      return `${month(d)} ${d.getDate()}–${end.getMonth() === d.getMonth() ? '' : `${month(end)} `}${end.getDate()}, ${end.getFullYear()}`;
+    }
+    const day = d.toLocaleDateString('en-US', coarse ? { month: 'short', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' });
+    return coarse ? day : `${day}, ${clock(t)}`;
   };
 
   const strips = $derived.by((): Strip[] => {
@@ -69,7 +81,7 @@
     const out: Strip[] = [
       { id: 'wind', name: 'Wind, with gusts', h: 120, s: scale(nums('gust', 'wind'), 6, 3, true), label: String, all: g && g.gust ? `Top gust ${g.gust} mph, ${when(g.t)}` : 'No wind', one: (x) => (x.wind === null ? 'No reading' : `${x.wind.toFixed(1)} mph, gust ${x.gust ?? 0}`) },
       { id: 'dir', name: 'Wind barbs', h: 62, s: { min: 0, max: 1, ticks: [] }, label: String, all: 'Average, in knots', one: (x) => (x.dir === null ? 'Calm' : `From ${compass(x.dir)}`) },
-      { id: 'temp', name: 'Temperature, with dew point', h: 130, s: scale(nums('temp', 'dew', 'lo', 'hi'), 9, 3), label: (v) => `${v}°`, all: t.length ? `${deg(Math.min(...t))} to ${deg(Math.max(...t))}` : '', one: (x) => (x.temp === null ? 'No reading' : `${year ? `${deg(x.lo!)} to ${deg(x.hi!)}` : `${x.temp.toFixed(1)}°`}${x.dew === null ? '' : `, dew point ${deg(x.dew)}`}`) },
+      { id: 'temp', name: 'Temperature, with dew point', h: 130, s: scale(nums('temp', 'dew', 'lo', 'hi'), 9, 3), label: (v) => `${v}°`, all: t.length ? `${deg(Math.min(...t))} to ${deg(Math.max(...t))}` : '', one: (x) => (x.temp === null ? 'No reading' : `${coarse ? `${deg(x.lo!)} to ${deg(x.hi!)}` : `${x.temp.toFixed(1)}°`}${x.dew === null ? '' : `, dew point ${deg(x.dew)}`}`) },
       { id: 'rain', name: 'Rain', h: 76, s: scale(nums('rain'), 0.05, 2, true), label: (v) => (v ? String(v) : '0'), all: total ? `${inches(total)} in` : 'None', one: (x) => (x.rain ? `${inches(x.rain)} in` : 'None') },
       { id: 'hum', name: 'Humidity', h: 76, s: { min: 0, max: 100, ticks: [0, 50, 100] }, label: (v) => `${v}%`, all: h.length ? `${Math.round(Math.min(...h))}% to ${Math.round(Math.max(...h))}%` : '', one: (x) => (x.hum === null ? 'No reading' : `${Math.round(x.hum)}%`) },
     ];
@@ -140,6 +152,12 @@
         const h = d.getHours();
         out.push({ t: d.getTime(), label: h === 0 ? d.toLocaleDateString('en-US', { weekday: 'short' }) : h === 12 ? 'noon' : `${h % 12} ${h < 12 ? 'am' : 'pm'}` });
       }
+    } else if (data.span === 'all') {
+      const months = (data.to - data.from) / (30.4 * 86_400_000);
+      const every = [1, 3, 6, 12].find((m) => months / m <= (narrow ? 5 : 12)) ?? 12;
+      d.setDate(1);
+      d.setMonth(Math.floor(d.getMonth() / every) * every + every);
+      for (; d.getTime() < data.to; d.setMonth(d.getMonth() + every)) out.push({ t: d.getTime(), label: d.toLocaleDateString('en-US', d.getMonth() ? { month: 'short' } : { year: 'numeric' }) });
     } else if (data.span === 'year') {
       d.setDate(1);
       d.setMonth(d.getMonth() + 1);
@@ -174,7 +192,7 @@
 
 <section aria-labelledby="rec">
   <header>
-    <h2 id="rec">{SPANS.find((s) => s.id === span)!.title}</h2>
+    <h2 id="rec">{title}</h2>
     <div class="spans" role="group" aria-label="How far back">
       {#each SPANS as s}<button aria-pressed={span === s.id} onclick={() => (span = s.id)}>{s.label}</button>{/each}
     </div>
@@ -213,7 +231,7 @@
             {/each}
           {:else if s.id === 'temp'}
             <path d={line('dew', s.Y)} class="pen thin" stroke="var(--water)" />
-            {#if year}<path d={band('hi', 'lo', s.Y)} fill="var(--temp)" opacity="0.28" />{/if}
+            {#if coarse}<path d={band('hi', 'lo', s.Y)} fill="var(--temp)" opacity="0.28" />{/if}
             <path d={line('temp', s.Y)} class="pen" stroke="var(--temp)" />
           {:else if s.id === 'rain'}
             {#each pts as p}{#if p.rain > 0}<rect x={mid(p) - barW / 2} width={barW} y={s.Y(p.rain)} height={s.top + s.h - s.Y(p.rain)} fill="var(--water)" />{/if}{/each}

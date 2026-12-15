@@ -33,3 +33,19 @@ test('Davis history stops where our own record begins', () => {
   const rows = archiveRows([{ sensor_type: 37, data: [rec(T)] }], T - 5 * MIN, 0);
   assert.ok(rows.length && rows.every((r) => r.ts < T - 5 * MIN));
 });
+
+test('the whole record: weeks from Sunday, each the mean of its days however many rows they have', () => {
+  const db = openDb('', ':memory:');
+  const write = minuteWriter(db);
+  const none = { gust: 5, gust_dir: 0, u: 0, v: 0, hum: 50, dew: 40, rate: 0, press: 30, temp_in: 70, hum_in: 40, wind: 1 };
+  const day = (d: number, temp: number, rows: number) => {
+    for (let i = 0; i < rows; i++) write({ ...none, ts: new Date(2026, 11, d, 12, i).getTime(), temp, rain: i ? 0 : 0.5 });
+  };
+  day(5, 40, 1); // Saturday
+  day(6, 50, 1); // Sunday: a new week
+  day(12, 70, 50);
+  const h = history(db, 'all', T);
+  assert.deepEqual(h.points.map((p) => [new Date(p.t).getDate(), p.temp, p.lo, p.hi, p.rain]), [[29, 40, 40, 40, 0.5], [6, 60, 50, 70, 1]]);
+  assert.equal(h.from, h.points[0]!.t);
+  assert.ok(h.to > T && new Date(h.to).getDay() === 0 && new Date(h.to).getHours() === 0);
+});
