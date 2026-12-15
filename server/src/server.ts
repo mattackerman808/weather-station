@@ -35,7 +35,7 @@ export async function createServer(db: DatabaseSync, station: Station, { isPubli
     if (!Object.hasOwn(SPANS, span)) return reply.code(400).send({ error: `span must be one of ${Object.keys(SPANS).join(', ')}` });
     const now = Date.now();
     const hit = cache.get(span);
-    if (hit && now - hit.at < (span === 'year' ? 300_000 : 20_000)) return hit.body;
+    if (hit && now - hit.at < (span === 'all' ? 3_600_000 : span === 'year' ? 300_000 : 20_000)) return hit.body;
     const body = history(db, span, now);
     cache.set(span, { at: now, body });
     return body;

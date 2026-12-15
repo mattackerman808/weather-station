@@ -36,7 +36,7 @@ export type Live = {
 
 export type WsMessage = { type: 'snapshot'; data: Live; trail: WindSample[] } | { type: 'live'; data: Live; sample: WindSample | null };
 
-export type Span = 'hour' | 'day' | 'week' | 'month' | 'year';
+export type Span = 'hour' | 'day' | 'week' | 'month' | 'year' | 'all';
 export type HistoryPoint = {
   t: number;
   wind: number | null;

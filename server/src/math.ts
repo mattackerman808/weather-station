@@ -39,6 +39,11 @@ export function rainBetween(prev: number, next: number, hours: number): number |
   return tips / 100 > 0.1 + hours * 6 ? null : tips / 100;
 }
 
+/** Midnight at the start of the Sunday on or before `t`. */
+export function localWeek(t: number): number {
+  const d = new Date(t);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()).getTime();
+}
 export function localMidnight(t: number): number {
   const d = new Date(t);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
