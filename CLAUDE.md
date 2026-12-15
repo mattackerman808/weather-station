@@ -10,6 +10,7 @@ Weather for one house. See README.md for the parts, commands and MQTT topics. Si
 - The station reports whole mph. The console shows decimals it must get elsewhere, so small differences from it are expected.
 - The roof unit sends no pressure or indoor readings. Those come from WeatherLink's v2 API (`davis.ts`) and are simply absent without a key. Errors must never log the URL: it carries the key.
 - **The internet port (`WEATHER_PUBLIC_PORT`) has no login.** It serves `outside(live)`: no indoor readings, no site name, sun times to the minute. A new field on `Live` or in history is public unless `outside.ts` says otherwise.
+- The clock in the header is the house's GPS clock (`WEATHER_NTP_HOST`), never the server's or the viewer's. `server/src/ntp.ts` reads it, `web/src/lib/clock.svelte.ts` reads the server, and "within" is a true bound (root distance plus half of each trip). With no answer it disappears rather than guess.
 - `minute` is kept for good and is the only history table. Wind direction is averaged as a vector (`u`, `v`); never average degrees.
 
 ## Design

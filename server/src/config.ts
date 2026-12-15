@@ -41,6 +41,8 @@ export const config = {
     topic: env.WEATHER_TOPIC ?? 'weather/roof',
     summaryTopic: env.WEATHER_SUMMARY_TOPIC ?? 'weather/summary',
   },
+  /** An NTP server to show the time from; a GPS clock, ideally. Empty = no clock. */
+  ntpHost: env.WEATHER_NTP_HOST ?? '',
   /** Davis's cloud, for the console's barometer and indoor sensors only. */
   davis: {
     key: env.DAVIS_API_KEY ?? '',
