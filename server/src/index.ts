@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { config } from './config.js';
 import { startDavis } from './davis.js';
 import { openDb } from './db.js';
+import { importDavis } from './import.js';
 import { startMqtt } from './ingest.js';
 import { backfill, startMock } from './mock.js';
 import { startNtp } from './ntp.js';
@@ -17,7 +18,7 @@ if (config.mock) backfill(db, Date.now() - 400 * 86_400_000, Date.now() - 660_00
 const station = new Station(db, config.mock ? 'mock' : 'station', String(Date.now()));
 station.tick();
 if (config.mock) stops.push(startMock(station));
-else stops.push(startMqtt(station), startDavis(station));
+else stops.push(startMqtt(station), startDavis(station), importDavis(db, station));
 stops.push(startNtp());
 const ticker = setInterval(() => station.tick(), 5_000);
 
