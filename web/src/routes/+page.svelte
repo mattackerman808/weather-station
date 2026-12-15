@@ -1,24 +1,8 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import Recorder from '$lib/components/Recorder.svelte';
-  import WindDial from '$lib/components/WindDial.svelte';
+  import WindBarb from '$lib/components/WindBarb.svelte';
   import { live } from '$lib/live.svelte';
   import { deg, headline, inches, pressureNote, rainNote, silence, tempNote } from '$lib/words';
-
-  import type { History, HistoryPoint } from '$lib/types';
-
-  /** The past day, for the dial's background. */
-  let day = $state.raw<HistoryPoint[]>([]);
-  onMount(() => {
-    const load = () =>
-      fetch('/api/history?span=day')
-        .then((r) => (r.ok ? (r.json() as Promise<History>) : null))
-        .then((h) => h && (day = h.points))
-        .catch(() => {});
-    void load();
-    const t = setInterval(load, 300_000);
-    return () => clearInterval(t);
-  });
 
   const w = $derived(live.now);
   const silent = $derived(live.state === 'silent');
@@ -33,7 +17,7 @@
         <h1>{silent ? silence(w.heardAt, live.clock) : headline(w)}</h1>
         {#if w.radio?.batteryLow}<p class="alert">The station's battery is low. Replace the CR123A under its base.</p>{/if}
       </div>
-      <div class="dial"><WindDial now={w} trail={live.trail} {day} {silent} /></div>
+      <div class="dial"><WindBarb now={w} trail={live.trail} {silent} /></div>
       <dl>
         <div>
           <dt>Temperature</dt>

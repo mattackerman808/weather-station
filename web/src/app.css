@@ -1,7 +1,7 @@
 /* Weather: tokens and base.
  *
  * The look is a weather station's recording chart: pale green ruled paper by
- * day, bottle green at night (the theme follows the sun at the house), and one
+ * day, plain graphite at night (the theme follows the sun at the house), and one
  * ink per subject. Violet is wind, red is temperature, blue is water in any
  * form (rain, humidity, dew point). Neighbouring strips were checked with the
  * dataviz palette validator on both grounds; violet and blue are never drawn
@@ -30,13 +30,13 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #182722;
-  --sheet: #1d2f29;
-  --rule: #3d5a4c;
-  --rule-2: #294037;
-  --ink: #e4eee4;
-  --ink-2: #b1c2b6;
-  --ink-3: #91a598;
+  --paper: #1e2022;
+  --sheet: #26292b;
+  --rule: #474c4f;
+  --rule-2: #33373a;
+  --ink: #e8e9e7;
+  --ink-2: #b7bbbb;
+  --ink-3: #949a9b;
   --wind: #b184ea;
   --temp: #e0684c;
   --water: #4a97dc;

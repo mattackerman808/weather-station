@@ -3,7 +3,7 @@ import type { Sun } from './types';
 type Choice = 'sun' | 'light' | 'dark';
 const KEY = 'weather.theme';
 
-/** Paper by day and bottle green after sunset at the house, unless this device
+/** Paper by day and graphite after sunset at the house, unless this device
  *  was told otherwise. With no location set, the system's setting. */
 class Theme {
   choice = $state<Choice>('sun');
@@ -32,7 +32,7 @@ class Theme {
       : this.sun ? (now >= this.sun.rise && now < this.sun.set ? 'light' : 'dark')
       : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.dataset.theme = t;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#E4ECE2' : '#182722');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#E4ECE2' : '#1E2022');
   }
 }
 export const theme = new Theme();

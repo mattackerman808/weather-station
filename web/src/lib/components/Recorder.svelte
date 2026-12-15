@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { barb, knots } from '$lib/barb';
   import { scale, type Scale } from '$lib/scale';
   import { clock, compass, deg, inches } from '$lib/words';
   import type { History, HistoryPoint, Span } from '$lib/types';
@@ -67,7 +68,7 @@
     const total = pts.reduce((a, x) => a + x.rain, 0);
     const out: Strip[] = [
       { id: 'wind', name: 'Wind, with gusts', h: 120, s: scale(nums('gust', 'wind'), 6, 3, true), label: String, all: g && g.gust ? `Top gust ${g.gust} mph, ${when(g.t)}` : 'No wind', one: (x) => (x.wind === null ? 'No reading' : `${x.wind.toFixed(1)} mph, gust ${x.gust ?? 0}`) },
-      { id: 'dir', name: 'Wind direction', h: 84, s: { min: 0, max: 360, ticks: [0, 90, 180, 270, 360] }, label: (v) => 'NESWN'[v / 90]!, all: '', one: (x) => (x.dir === null ? 'Calm' : `From ${compass(x.dir)}`) },
+      { id: 'dir', name: 'Wind barbs', h: 62, s: { min: 0, max: 1, ticks: [] }, label: String, all: 'Average, in knots', one: (x) => (x.dir === null ? 'Calm' : `From ${compass(x.dir)}`) },
       { id: 'temp', name: 'Temperature, with dew point', h: 130, s: scale(nums('temp', 'dew', 'lo', 'hi'), 9, 3), label: (v) => `${v}°`, all: t.length ? `${deg(Math.min(...t))} to ${deg(Math.max(...t))}` : '', one: (x) => (x.temp === null ? 'No reading' : `${year ? `${deg(x.lo!)} to ${deg(x.hi!)}` : `${x.temp.toFixed(1)}°`}${x.dew === null ? '' : `, dew point ${deg(x.dew)}`}`) },
       { id: 'rain', name: 'Rain', h: 76, s: scale(nums('rain'), 0.05, 2, true), label: (v) => (v ? String(v) : '0'), all: total ? `${inches(total)} in` : 'None', one: (x) => (x.rain ? `${inches(x.rain)} in` : 'None') },
       { id: 'hum', name: 'Humidity', h: 76, s: { min: 0, max: 100, ticks: [0, 50, 100] }, label: (v) => `${v}%`, all: h.length ? `${Math.round(Math.min(...h))}% to ${Math.round(Math.max(...h))}%` : '', one: (x) => (x.hum === null ? 'No reading' : `${Math.round(x.hum)}%`) },
@@ -96,6 +97,28 @@
     }
     return out;
   }
+  /** One barb per slot wide enough to read: the mean speed, from the direction
+   *  of the mean wind vector. */
+  const barbs = $derived.by(() => {
+    if (!data || !pts.length) return [];
+    const slots = Math.max(6, Math.floor((w - GUT - 10) / (w < 620 ? 30 : 44)));
+    const width = (data.to - data.from) / slots;
+    return Array.from({ length: slots }, (_, i) => {
+      const from = data!.from + i * width;
+      const inside = pts.filter((p) => p.wind !== null && p.t + data!.step / 2 >= from && p.t + data!.step / 2 < from + width);
+      if (!inside.length) return null;
+      let u = 0, v = 0, sum = 0;
+      for (const p of inside) {
+        sum += p.wind!;
+        if (p.dir === null) continue;
+        u += p.wind! * Math.sin((p.dir * Math.PI) / 180);
+        v += p.wind! * Math.cos((p.dir * Math.PI) / 180);
+      }
+      const kt = knots(sum / inside.length);
+      return { x: X(from + width / 2), kt, dir: (Math.atan2(u, v) * 180) / Math.PI, ...barb(kt, { from: 2.6, len: 27, gap: 4.6, size: 11 }) };
+    }).filter((b) => b !== null);
+  });
+
   type Y = (v: number) => number;
   const n1 = (n: number) => n.toFixed(1);
   const line = (k: keyof HistoryPoint, Y: Y) => runs(k).map((r) => 'M' + r.map((p) => `${n1(mid(p))} ${n1(Y(p[k]!))}`).join('L') + (r.length === 1 ? 'h1' : '')).join('');
@@ -182,7 +205,12 @@
             <path d={band('gust', 'wind', s.Y)} fill="var(--wind)" opacity="0.2" />
             <path d={line('wind', s.Y)} class="pen" stroke="var(--wind)" />
           {:else if s.id === 'dir'}
-            {#each pts as p}{#if p.dir !== null && (p.wind ?? 0) >= 0.5}<circle cx={mid(p)} cy={s.Y(p.dir)} r="1.9" fill="var(--wind)" />{/if}{/each}
+            {#each barbs as b}
+              <g transform="translate({b.x} {s.Y(0.5)})" class="barb">
+                <circle r="2.6" />
+                {#if b.kt >= 1}<g transform="rotate({b.dir})"><path d={b.lines} /><path d={b.flags} class="flagged" /></g>{:else}<circle r="5.6" />{/if}
+              </g>
+            {/each}
           {:else if s.id === 'temp'}
             <path d={line('dew', s.Y)} class="pen thin" stroke="var(--water)" />
             {#if year}<path d={band('hi', 'lo', s.Y)} fill="var(--temp)" opacity="0.28" />{/if}
@@ -309,6 +337,16 @@
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
+  }
+  .barb {
+    fill: none;
+    stroke: var(--wind);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .barb .flagged {
+    fill: var(--wind);
   }
   .thin {
     stroke-width: 1.4;
