@@ -74,7 +74,8 @@
   }
   svg {
     display: block;
-    width: 100%;
+    width: 76%;
+    margin: 0 auto;
     height: auto;
     overflow: visible;
   }
@@ -166,7 +167,7 @@
   }
   @media (max-width: 600px) {
     svg {
-      margin-top: 46px;
+      margin-top: 22px;
     }
   }
 </style>
