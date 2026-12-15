@@ -113,6 +113,7 @@
   dl > div {
     display: grid;
     grid-template-columns: 1fr auto;
+    column-gap: 16px;
     align-items: baseline;
     padding: 11px 0 12px;
     border-top: 1px solid var(--rule);

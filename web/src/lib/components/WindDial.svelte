@@ -197,7 +197,7 @@
   }
   @media (max-width: 600px) {
     svg {
-      margin-top: 34px;
+      margin-top: 46px;
     }
   }
 </style>

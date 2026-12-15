@@ -40,7 +40,7 @@ export function tempNote(w: Live): string {
 export function rainNote(w: Live): string {
   if ((w.rainRate ?? 0) > 0) return `Falling at ${inches(w.rainRate!)} in an hour, ${inches(w.rain.hour)} in the last hour`;
   if (w.rain.lastAt) return `Last rain ${ago(w.rain.lastAt, w.now)}`;
-  return w.historyFrom ? `None since this record began on ${new Date(w.historyFrom).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : '';
+  return w.historyFrom ? `None since ${new Date(w.historyFrom).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : '';
 }
 export function pressureNote(trend: number | null): string {
   if (trend === null) return '';
