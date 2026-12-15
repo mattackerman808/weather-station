@@ -19,3 +19,14 @@ test('the internet port leaves out indoor readings, the site name and exact sun 
   assert.equal(net.sun.rise % 60_000, 0);
   assert.ok(!JSON.stringify(net).includes('Elm') && !JSON.stringify(net).includes('68.4'));
 });
+
+test('plain http from the internet goes to https; the LAN port leaves that to Apache', async () => {
+  const st = new Station(openDb('', ':memory:'), 'station', 'test');
+  const get = async (isPublic: boolean, proto: string) =>
+    (await createServer(openDb('', ':memory:'), st, { isPublic })).inject({ url: '/api/health?a=1', headers: { host: 'weather.example', 'x-forwarded-proto': proto } });
+  const r = await get(true, 'http');
+  assert.equal(r.statusCode, 301);
+  assert.equal(r.headers.location, 'https://weather.example/api/health?a=1');
+  assert.equal((await get(true, 'https')).statusCode, 200);
+  assert.equal((await get(false, 'http')).statusCode, 200);
+});
