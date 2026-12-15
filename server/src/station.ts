@@ -98,6 +98,12 @@ export class Station {
     this.roll(this.clock());
   }
 
+  /** Read the day and the totals again, after rows were added underneath. */
+  reload(): void {
+    this.loadDay(localMidnight(this.clock()));
+    this.loadTotals(this.clock());
+  }
+
   private strongest(): WindSample | null {
     return this.trail.reduce<WindSample | null>((a, s) => (!a || s[1] > a[1] ? s : a), null);
   }
