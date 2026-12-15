@@ -21,7 +21,8 @@ const ticker = setInterval(() => station.tick(), 5_000);
 
 const app = await createServer(db, station);
 await app.listen({ port: config.port, host: config.host });
-console.log(`[weather] ${config.mock ? 'MOCK' : 'live'} on http://${config.host}:${config.port}`);
+if (config.publicPort) await (await createServer(db, station, { isPublic: true })).listen({ port: config.publicPort, host: '127.0.0.1' });
+console.log(`[weather] ${config.mock ? 'MOCK' : 'live'} on http://${config.host}:${config.port}${config.publicPort ? `, for the internet on :${config.publicPort}` : ''}`);
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, () => {

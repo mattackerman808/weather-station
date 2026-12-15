@@ -1,0 +1,25 @@
+[Unit]
+Description=wxradio - weather station receiver
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/wxradio/wxradio.env
+# It exits when the dongle stops sending. Never give up on it.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+DynamicUser=yes
+# Owns the dongle's device node (librtlsdr0's udev rule).
+SupplementaryGroups=plugdev
+EnvironmentFile=/etc/wxradio/wxradio.env
+ExecStart=/usr/bin/wxradio
+Restart=always
+RestartSec=10
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

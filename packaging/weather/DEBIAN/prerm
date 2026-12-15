@@ -1,0 +1,14 @@
+#!/bin/sh
+# weather prerm — stop + disable the unit before the files are removed.
+set -e
+
+case "$1" in
+  remove|deconfigure)
+    if [ -d /run/systemd/system ]; then
+      systemctl stop weather.service || true
+      systemctl disable weather.service || true
+    fi
+    ;;
+esac
+
+exit 0

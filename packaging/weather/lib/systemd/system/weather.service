@@ -1,0 +1,27 @@
+[Unit]
+Description=weather - live weather page
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=weather
+Group=weather
+# cwd is the writable state dir: the history database is ./data/weather.db.
+WorkingDirectory=/var/lib/weather
+EnvironmentFile=/etc/weather/weather.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /opt/weather/server/dist/index.js
+Restart=on-failure
+RestartSec=5
+# SIGTERM books the open minute before exiting.
+TimeoutStopSec=15
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/weather
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

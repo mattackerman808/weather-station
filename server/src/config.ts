@@ -17,6 +17,11 @@ export const config = {
   /** LAN port, behind Apache: no login. */
   port: num(env.PORT, 4200),
   host: env.HOST ?? '127.0.0.1',
+  /** Internet port, behind a Cloudflare tunnel: also no login, so it leaves out
+   *  what is nobody else's business (see outside.ts). 0 = off. */
+  publicPort: num(env.WEATHER_PUBLIC_PORT, 0),
+  /** What the place is called out there, where the street name won't do. */
+  publicName: env.WEATHER_PUBLIC_NAME || 'home',
   /** Invented weather, when asked for or when there is no broker to listen to. */
   mock: !!env.WEATHER_MOCK || !env.MQTT_URL,
   /** WEATHER_MOCK=windy: a blustery one, to see the dial at work. */

@@ -1,0 +1,85 @@
+name: Build and publish debs
+
+# Pull requests build and test; merges to main also publish.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      ver: ${{ steps.v.outputs.ver }}
+    steps:
+      # run_number survives a re-run but the deb's bytes don't, and the repo
+      # refuses the same version with different bytes: add the attempt.
+      - id: v
+        run: |
+          attempt=""
+          if [ "${{ github.run_attempt }}" -gt 1 ]; then attempt=".${{ github.run_attempt }}"; fi
+          echo "ver=$(date -u +%-y.%-m.%-d).${{ github.run_number }}${attempt}" >> "$GITHUB_OUTPUT"
+
+  app:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: make weather-deb VERSION=${{ needs.version.outputs.ver }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weather
+          path: build/*.deb
+          if-no-files-found: error
+
+  radio:
+    needs: version
+    runs-on: ubuntu-latest
+    # Built against the release it runs on: Ubuntu names librtlsdr differently.
+    container: debian:trixie
+    steps:
+      - run: |
+          dpkg --add-architecture arm64
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git make file \
+            gcc libc6-dev gcc-aarch64-linux-gnu libc6-dev-arm64-cross librtlsdr-dev:arm64
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: radio/go.mod
+          cache-dependency-path: radio/go.sum
+      # The decoder's tests need no radio, but the package links librtlsdr.
+      - run: CGO_ENABLED=1 GOARCH=arm64 CC=aarch64-linux-gnu-gcc go vet .
+        working-directory: radio
+      - run: make wxradio-deb VERSION=${{ needs.version.outputs.ver }} CC=aarch64-linux-gnu-gcc
+      - run: file build/*/usr/bin/wxradio && dpkg-deb -I build/*.deb && dpkg-deb -c build/*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wxradio
+          path: build/*.deb
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [app, radio]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - env:
+          KEY: ${{ secrets.REPO_API_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "REPO_API_KEY is not set on this repo" >&2; exit 1; }
+          for deb in *.deb; do
+            curl -f -H "Authorization: Bearer $KEY" --upload-file "$deb" "https://apt-upload.808.org/upload/$deb"
+          done
