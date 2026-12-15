@@ -51,6 +51,12 @@ export async function createServer(db: DatabaseSync, station: Station, { isPubli
     );
   }
 
+  // The tunnel passes plain http through and says so; the LAN's is Apache's job.
+  if (isPublic)
+    app.addHook('onRequest', async (req, reply) => {
+      if (req.headers['x-forwarded-proto'] === 'http') return reply.redirect(`https://${req.headers.host}${req.url}`, 301);
+    });
+
   app.addHook('onSend', async (_req, reply) => {
     reply.header('x-content-type-options', 'nosniff').header('referrer-policy', 'same-origin');
   });
