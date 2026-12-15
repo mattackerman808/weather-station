@@ -1,0 +1,12 @@
+Package: wxradio
+Version: {{VERSION}}
+Architecture: arm64
+Maintainer: Matthew Ackerman
+Section: hamradio
+Priority: optional
+Depends: libc6, librtlsdr0
+Description: Davis Vantage Vue receiver for an RTL-SDR dongle, publishing to MQTT
+ Follows the station across its 51 channels at 915 MHz, decodes every packet
+ and publishes the readings. Configure via /etc/wxradio/wxradio.env
+ (Salt-managed on real hosts); the service waits until that file exists.
+ GPLv3, after rtldavis: the source is in /usr/share/doc/wxradio.

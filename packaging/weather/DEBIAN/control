@@ -1,0 +1,13 @@
+Package: weather
+Version: {{VERSION}}
+Architecture: all
+Maintainer: Matthew Ackerman
+Section: misc
+Priority: optional
+Depends: nodejs (>= 22.13), adduser
+Description: Live weather page for a Davis Vantage Vue, with its history
+ Fastify + SvelteKit web app that subscribes to wxradio's readings on an MQTT
+ broker, keeps them in SQLite, and shows the weather live and over years. Runs
+ as weather.service on 127.0.0.1:4200 behind a reverse proxy, with an optional
+ second port for the internet that leaves out indoor readings. Configure via
+ /etc/weather/weather.env (Salt-managed on real hosts).

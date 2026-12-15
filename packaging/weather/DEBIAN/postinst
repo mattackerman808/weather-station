@@ -1,0 +1,38 @@
+#!/bin/sh
+# weather postinst — create the service user, lay down runtime dirs and the
+# default config, then enable + (re)start the unit. Idempotent: safe on
+# both fresh install and upgrade.
+set -e
+
+case "$1" in
+  configure)
+    # System user the service runs as. --no-create-home: /var/lib/weather is
+    # created and chowned below, not by adduser.
+    if ! getent passwd weather >/dev/null; then
+      adduser --system --group --home /var/lib/weather --no-create-home \
+        --disabled-login --quiet weather
+    fi
+
+    # Runtime state: the history database lands in data/weather.db.
+    mkdir -p /var/lib/weather/data
+    chown -R weather:weather /var/lib/weather
+
+    # Config: install the shipped default only if none exists, so package
+    # upgrades never clobber a Salt-managed /etc/weather/weather.env.
+    if [ ! -e /etc/weather/weather.env ]; then
+      mkdir -p /etc/weather
+      cp /usr/share/weather/weather.env.example /etc/weather/weather.env
+      chown root:weather /etc/weather/weather.env
+      chmod 640 /etc/weather/weather.env
+    fi
+
+    # Enable + start via systemd when it's running (no-op in a chroot/build).
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload || true
+      systemctl enable weather.service || true
+      systemctl restart weather.service || true
+    fi
+    ;;
+esac
+
+exit 0

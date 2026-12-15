@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+[ "$1" != purge ] || rm -rf /etc/wxradio
+[ ! -d /run/systemd/system ] || systemctl daemon-reload 2>/dev/null || true
+exit 0
