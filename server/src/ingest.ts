@@ -6,7 +6,8 @@ import type { Station } from './station.js';
  *  (today's rain, highs, gusts) for panel and anything else to display. */
 export function startMqtt(station: Station): () => void {
   const { url, username, password, topic, summaryTopic } = config.mqtt;
-  const client = mqtt.connect(url, { username, password, clientId: `weather-${process.pid}`, reconnectPeriod: 3000 });
+  // By default the library gives up for good if the broker once refuses the login.
+  const client = mqtt.connect(url, { username, password, clientId: `weather-${process.pid}`, reconnectPeriod: 3000, reconnectOnConnackError: true });
   client.on('connect', () => {
     console.log(`[mqtt] connected to ${url}`);
     client.subscribe(`${topic}/+`, (err) => err && console.error('[mqtt] subscribe failed:', err.message));
