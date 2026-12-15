@@ -31,7 +31,7 @@ wxradio-deb:
 	rm -rf $(RADIO)
 	mkdir -p $(RADIO)/usr/bin $(RADIO)/usr/share/doc/wxradio
 	cp -a packaging/wxradio/DEBIAN packaging/wxradio/lib $(RADIO)/
-	cd radio && CGO_ENABLED=1 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags=-s -o ../$(RADIO)/usr/bin/wxradio .
+	cd radio && CGO_ENABLED=1 GOOS=linux GOARCH=arm64 go build -trimpath -buildvcs=false -ldflags=-s -o ../$(RADIO)/usr/bin/wxradio .
 	# The apt repo is public and this is GPL code: ship the source with it.
 	tar -C radio -czf $(RADIO)/usr/share/doc/wxradio/source.tar.gz .
 	cp radio/LICENSE $(RADIO)/usr/share/doc/wxradio/copyright
