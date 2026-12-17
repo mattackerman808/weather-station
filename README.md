@@ -33,7 +33,7 @@ All retained, all JSON but `status`, every reading with its own `ts` in ms.
 | `weather/roof/status` | `online` or `offline` | on change; the broker sends `offline` if wxradio vanishes |
 | `weather/roof/wind` | `{ts, mph, dir}` | every packet, 2.56 s |
 | `weather/roof/temperature`, `humidity`, `gust`, `rain_rate`, `rain_counter` | `{ts, value}` | each 10 s to a minute |
-| `weather/roof/radio` | `{ts, received, missed, resyncs, batteryLow}` | 10 s |
+| `weather/roof/radio` | `{ts, received, missed, resyncs, ignored, batteryLow}` | 10 s |
 | `weather/summary` | the app's whole current state (`Live` in `server/src/types.ts`) | 10 s |
 
 `rain_counter` is the station's own 0-127 tip count, not inches: subscribers that want rain should read `weather/summary`.

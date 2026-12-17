@@ -26,8 +26,6 @@ import (
 	"weather/radio/internal/protocol"
 )
 
-const window = 300 * time.Millisecond // how late a packet may be
-
 type publisher struct {
 	c    mqtt.Client
 	root string
@@ -52,6 +50,7 @@ type radio struct {
 	Received   int   `json:"received"`
 	Missed     int   `json:"missed"`
 	Resyncs    int   `json:"resyncs"`
+	Ignored    int   `json:"ignored"`
 	BatteryLow bool  `json:"batteryLow"`
 }
 
@@ -157,18 +156,12 @@ func main() {
 
 	// Park on one channel until the station comes past, then hop with it.
 	var (
-		synced            bool
-		seq, missedInARow int
-		last, deadline    time.Time
-		stats             radio
-		prev              string
+		h     = hopper{period: period, channels: p.ChannelCount}
+		check = newChecker()
+		stats radio
+		low   bool
 	)
 	log.Printf("listening on dongle %s for station %d, up to %.0f s to find it", *serial, *station, (time.Duration(p.ChannelCount) * period).Seconds())
-	next := func() {
-		seq = (seq + 1) % p.ChannelCount
-		deadline = last.Add(period + window)
-		tune <- p.SetHop(seq, id)
-	}
 	block := make([]byte, p.Cfg.BlockSize2)
 	for {
 		if _, err := io.ReadFull(in, block); err != nil {
@@ -176,45 +169,56 @@ func main() {
 		}
 		now := time.Now()
 		for _, msg := range p.Parse(p.Demodulate(block)) {
-			// The same packet can decode again from the overlap between blocks.
-			if int(msg.ID) != id || (string(msg.Data) == prev && now.Sub(last) < period/2) {
+			if int(msg.ID) != id {
 				continue
 			}
-			prev, last = string(msg.Data), now
-			if !synced {
-				log.Print("station found")
-				synced = true
+			since, wasLocked := now.Sub(h.last), h.locked
+			ours, use := h.heard(now)
+			if !ours {
+				// The same packet can decode again from the overlap between blocks.
+				if since > slack {
+					stats.Ignored++
+					log.Printf("ignored %X: came %d ms after the last, not %d", msg.Data, since.Milliseconds(), period.Milliseconds())
+				}
+				continue
 			}
-			missedInARow = 0
+			tune <- p.SetHop(h.seq, id)
+			if !use {
+				continue
+			}
+			if !wasLocked {
+				log.Print("station found")
+			}
 			stats.Received++
 			r := Decode(msg.Data)
 			ts := now.UnixMilli()
 			if *verbose {
 				log.Printf("%X %+v", msg.Data, r)
 			}
-			pub.send("wind", wind{ts, r.WindMph, math.Round(r.WindDir)})
-			if r.Name != "" {
-				pub.send(r.Name, value{ts, math.Round(r.Value*1000) / 1000})
+			if check.ok(now, r) {
+				pub.send("wind", wind{ts, r.WindMph, math.Round(r.WindDir)})
+				if r.Name != "" {
+					pub.send(r.Name, value{ts, math.Round(r.Value*1000) / 1000})
+				}
+				stats.BatteryLow, low = r.BatteryLow && low, r.BatteryLow
+			} else {
+				stats.Ignored++
+				log.Printf("ignored %X until another agrees: wind %d mph, %s %g", msg.Data, r.WindMph, r.Name, r.Value)
 			}
-			stats.TS, stats.BatteryLow = ts, r.BatteryLow
+			stats.TS = ts
 			if stats.Received%4 == 0 {
 				pub.send("radio", stats)
 			}
-			next()
 		}
-		if synced && now.After(deadline) {
-			stats.Missed++
-			missedInARow++
-			last = last.Add(period) // keep time as if it had arrived
-			if missedInARow > p.ChannelCount {
-				log.Print("station lost, waiting for it on one channel")
-				synced, missedInARow = false, 0
-				stats.Resyncs++
-				seq = 0
-				tune <- p.SetHop(0, id)
-				continue
+		if missed, lost := h.late(now); missed {
+			if h.locked || lost {
+				stats.Missed++
 			}
-			next()
+			if lost {
+				log.Print("station lost, waiting for it on one channel")
+				stats.Resyncs++
+			}
+			tune <- p.SetHop(h.seq, id)
 		}
 	}
 }

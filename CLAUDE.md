@@ -5,6 +5,7 @@ Weather for one house. See README.md for the parts, commands and MQTT topics. Si
 ## Things that aren't obvious
 
 - **Open dongles by serial only.** rtl2 has two (`WX915` here, `FM985` for 808 Radio) and upstream rtldavis ignores its `-d` flag. `wxradio` requires `-d`.
+- **Noise passes the packets' CRC with our id a few times a day.** `radio/hop.go` takes only packets on the station's 2.5625 s beat, and `radio/plausible.go` holds a sudden jump until a second packet agrees. `wxradio` logs each one it ignores.
 - **The broker replays the last message on every topic when a subscriber connects.** `Station.handle` judges everything by its own `ts`; never use arrival time.
 - **Rain is a 0-127 counter that wraps**, and goes back to 0 if the station loses power. `rainBetween` tells the two apart by whether that much rain was possible. The last reading is in `kv`, so rain that fell while the server was down is booked on its return (up to 1.27 in).
 - The station reports whole mph. The console shows decimals it must get elsewhere, so small differences from it are expected.
